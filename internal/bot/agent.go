@@ -10,8 +10,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/EugenSleptsov/hoarder/internal/app"
-	"github.com/EugenSleptsov/hoarder/internal/forecast"
 	"github.com/EugenSleptsov/hoarder/internal/item"
 	"github.com/EugenSleptsov/hoarder/internal/sqlstore"
 )
@@ -422,14 +420,14 @@ func (s *Service) deliverLine(ctx context.Context, tx *sqlstore.Tx, d Delivery, 
 	if err != nil {
 		return r, err
 	}
-	plan, err := app.PlanItem(next, forecast.Baseline{}, s.daily, now.Add(time.Second))
+	if _, err = s.updateIntent(ctx, tx, next, now, deliveryAdded); err != nil {
+		return r, err
+	}
+	plan, err := s.planItem(ctx, tx, next, now)
 	if err != nil {
 		return r, err
 	}
 	if err = tx.SaveQuestion(ctx, plan); err != nil {
-		return r, err
-	}
-	if _, err = s.updateIntent(ctx, tx, next, now); err != nil {
 		return r, err
 	}
 	// An open check question was bound to the old revision.

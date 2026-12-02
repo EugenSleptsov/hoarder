@@ -86,3 +86,22 @@ func TestInvalidConfigurationAndSkippedDate(t *testing.T) {
 		t.Fatal("zero schedule accepted")
 	}
 }
+
+func TestAfterDaysCountsLocalCalendarDaysAcrossDST(t *testing.T) {
+	d, _ := New("Europe/Berlin", 21, 0)
+	for _, tc := range []struct{ at, want string }{
+		// 22:30 local on 27.03 is already the 27th; two days later is the 29th.
+		{"2026-03-27T21:30:00Z", "2026-03-29T19:00:00Z"},
+		{"2026-10-24T19:10:00Z", "2026-10-26T20:00:00Z"},
+		// 00:30 local on the 16th, although it is still the 15th in UTC.
+		{"2026-09-15T22:30:00Z", "2026-09-18T19:00:00Z"},
+	} {
+		got, err := d.AfterDays(instant(t, tc.at), 2)
+		if err != nil || !got.Equal(instant(t, tc.want)) {
+			t.Fatal(tc, got, err)
+		}
+	}
+	if _, err := d.AfterDays(instant(t, "2026-09-15T19:00:00Z"), -1); err == nil {
+		t.Fatal("negative day count accepted")
+	}
+}

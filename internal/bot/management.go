@@ -9,7 +9,6 @@ import (
 
 	"github.com/EugenSleptsov/hoarder/internal/app"
 	"github.com/EugenSleptsov/hoarder/internal/dialog"
-	"github.com/EugenSleptsov/hoarder/internal/forecast"
 	"github.com/EugenSleptsov/hoarder/internal/item"
 	"github.com/EugenSleptsov/hoarder/internal/sqlstore"
 )
@@ -190,9 +189,14 @@ func (s *Service) applyControl(ctx context.Context, tx *sqlstore.Tx, state item.
 	if err != nil {
 		return "", err
 	}
+	if a.Control == item.Reconfigure || a.Control == item.Resume {
+		if _, err = s.updateIntent(ctx, tx, next, now, settingsChange); err != nil {
+			return "", err
+		}
+	}
 	var plan app.QuestionPlan
 	if a.Control == item.Reconfigure {
-		plan, err = app.PlanItem(next, forecast.Baseline{}, s.daily, now.Add(time.Second))
+		plan, err = s.planItem(ctx, tx, next, now)
 	} else {
 		// Pause/resume/archive/restore retain the original, possibly overdue date.
 		err = tx.Get(ctx, "plan", state.Config.ID, &plan)
@@ -206,11 +210,6 @@ func (s *Service) applyControl(ctx context.Context, tx *sqlstore.Tx, state item.
 	}
 	if err = tx.SaveQuestion(ctx, plan); err != nil {
 		return "", err
-	}
-	if a.Control == item.Reconfigure || a.Control == item.Resume {
-		if _, err = s.updateIntent(ctx, tx, next, now); err != nil {
-			return "", err
-		}
 	}
 	if err = s.invalidateQuestion(ctx, tx, state.Config.ID, now); err != nil {
 		return "", err

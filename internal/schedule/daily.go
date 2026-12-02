@@ -96,3 +96,14 @@ func (d Daily) DateKey(at time.Time) (string, error) {
 	}
 	return at.In(d.location).Format("2006-01-02"), nil
 }
+
+// AfterDays is the slot on the local civil date n days after at's local date.
+// It counts calendar days, so a DST change neither adds nor drops a day.
+func (d Daily) AfterDays(at time.Time, n int) (time.Time, error) {
+	if d.location == nil || at.IsZero() || n < 0 {
+		return time.Time{}, errors.New("invalid schedule, time or day count")
+	}
+	local := at.In(d.location)
+	day := time.Date(local.Year(), local.Month(), local.Day(), 12, 0, 0, 0, time.UTC).AddDate(0, 0, n)
+	return d.Slot(day.Year(), day.Month(), day.Day())
+}

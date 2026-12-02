@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Status: 2026-10-25. `cmd/hoarder` is a runnable Telegram bot for one household (an owner plus invited family members in their own private chats) with SQLite, inline callbacks, independent saved plans, daily delivery, item management (including renaming, full sets and larger reserves) and an optional MCP endpoint for an external shopping agent. This is an initial implementation, not a production-readiness or forecast-accuracy claim.
+Status: 2026-12-02. `cmd/hoarder` is a runnable Telegram bot for one household (an owner plus invited family members in their own private chats) with SQLite, inline callbacks, independent saved plans, daily delivery, item management (including renaming, full sets and larger reserves) and an optional MCP endpoint for an external shopping agent. This is an initial implementation, not a production-readiness or forecast-accuracy claim.
 
 ## Invariants
 
@@ -24,7 +24,9 @@ Renaming (2026-10-25) is a name-only `reconfigure` event that keeps evidence, li
 
 Full sets (2026-10-25): an explicit per-item number of packages in use after replenishment, on top of the reserve. The reserve (now 0–24 by buttons) still decides when to recommend; the full set sizes the recommendation up to set plus reserve in `/shopping` and as `units_to_full_set` for the agent. It changes neither stock nor the question date. Stock checks count up to 99 closed packages by paged buttons.
 
-Pending: package-unit changes, correcting historical answers, explicit shared schedule migration and a measured per-item retry/backoff policy. Unanswered or uncertain due items may still appear the next day. Notification pause is never evidence of zero consumption.
+Repeat spacing (2026-12-02): while an item's own purchase recommendation is open, answers that show no replenishment push its next question 2, 4, 8... local days after the answer, up to its maximum check gap; a higher answer or a delivery starts over. The repeat count lives in the item's intent record; the model deadline is kept and marked unmet. Tests cover doubling, ticks not re-planning the deferred date, reset by a higher answer and a delivery, `unknown` inside and outside a recommendation, other items' plans and DST calendar days.
+
+Pending: package-unit changes, correcting historical answers, explicit shared schedule migration and a measured backoff policy. Unanswered prompts and `unknown` outside an open recommendation may still appear the next day. Notification pause is never evidence of zero consumption.
 
 ## H003 — Daily sessions and outbox: implemented single-process slice
 

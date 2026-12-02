@@ -46,7 +46,7 @@ This may require two or three taps in the baseline. Reducing physical inspection
 
 `Уже купили` means a purchase happened at an unknown time, not that a new full package arrived at the exact reply time. Prefer asking for the present state and recording unknown purchase history. If the user explicitly says `Купил сейчас одну упаковку`, the optional addition command can add one unit at the current time.
 
-A purchase recommendation opens one per-item shopping intent. It does not add stock. Once an intent exists, the next relevant interaction is usually confirmation, not recreating the same recommendation.
+A purchase recommendation opens one per-item shopping intent. It does not add stock. Once an intent exists, the next relevant interaction is usually confirmation, not recreating the same recommendation. Answers that show no replenishment while the intent is open space the item's next question 2, 4, 8... days apart instead of asking every evening; the answer receipt says so.
 
 ```text
 Паста уже в списке покупок. Запас пополнили?

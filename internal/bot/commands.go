@@ -7,9 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EugenSleptsov/hoarder/internal/app"
 	"github.com/EugenSleptsov/hoarder/internal/dialog"
-	"github.com/EugenSleptsov/hoarder/internal/forecast"
 	"github.com/EugenSleptsov/hoarder/internal/item"
 	"github.com/EugenSleptsov/hoarder/internal/sqlstore"
 )
@@ -172,8 +170,17 @@ func (s *Service) finish(ctx context.Context, tx *sqlstore.Tx, v *screen, now ti
 	if e != nil {
 		return e
 	}
+	// The recommendation goes first: its repeat count spaces the next question.
+	why := stockAnswer
+	if d.Unknown {
+		why = unknownAnswer
+	}
+	needed, e := s.updateIntent(ctx, tx, state, now, why)
+	if e != nil {
+		return e
+	}
 	// Replan only this changed item; keep unresolved physical deadlines visible.
-	plan, e := app.PlanItem(state, forecast.Baseline{}, s.daily, now.Add(time.Second))
+	plan, e := s.planItem(ctx, tx, state, now)
 	if e != nil {
 		return e
 	}
@@ -184,12 +191,11 @@ func (s *Service) finish(ctx context.Context, tx *sqlstore.Tx, v *screen, now ti
 		v.Text += "\nОпросы приостановлены. Остаток обновлён, но уведомления не включены."
 	} else {
 		v.Text += "\nСледующий опрос: " + plan.LocalDate + " (" + s.cfg.Zone + ")."
+		if plan.RepeatDeferred {
+			v.Text += " Предмет уже в списке покупок, поэтому без пополнения спрошу реже."
+		}
 	}
 	if !d.Unknown {
-		needed, err := s.updateIntent(ctx, tx, state, now)
-		if err != nil {
-			return err
-		}
 		if needed && !state.Paused {
 			v.Text += "\nДобавлено в список покупок. Это рекомендация, а не заказ."
 		}

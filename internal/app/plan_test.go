@@ -46,3 +46,41 @@ func TestPlannerRejectsMissingDependencies(t *testing.T) {
 		t.Fatal("nil dependency accepted")
 	}
 }
+
+func TestRepeatDaysDoubleUpToTheItemGap(t *testing.T) {
+	for _, tc := range []struct {
+		repeats int
+		gap     float64
+		want    int
+	}{{0, 90, 0}, {-1, 90, 0}, {1, 90, 2}, {2, 90, 4}, {3, 90, 8}, {6, 90, 64}, {7, 90, 90}, {1000, 90, 90}, {3, 5, 5}, {1, 1, 1}} {
+		if got := RepeatDays(tc.repeats, tc.gap); got != tc.want {
+			t.Fatal(tc, got)
+		}
+	}
+}
+
+func TestPlanItemAfterOnlyDelaysAndReportsTheMissedDeadline(t *testing.T) {
+	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
+	daily, _ := schedule.New("Europe/Berlin", 21, 0)
+	low, err := item.New(item.Config{ID: "a", Name: "A", WithReserve: true, ReserveUnits: 1, LeadDays: 3, MaxCheckDays: 60},
+		item.Interval{Low: 1, High: 1}, item.Interval{Low: 0.03, High: 0.04}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := PlanItem(low, forecast.Baseline{}, daily, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, notBefore := range []time.Time{{}, now.Add(-time.Hour), base.SendAt} {
+		same, err := PlanItemAfter(low, forecast.Baseline{}, daily, now, notBefore)
+		if err != nil || !reflect.DeepEqual(base, same) {
+			t.Fatal("a past or equal limit changed the plan", notBefore, same, err)
+		}
+	}
+	later, _ := daily.AfterDays(now, 4)
+	got, err := PlanItemAfter(low, forecast.Baseline{}, daily, now, later)
+	if err != nil || !got.SendAt.Equal(later) || !got.RepeatDeferred || !got.DeadlineUnmet ||
+		got.LocalDate != "2026-09-05" || !got.RequestedDeadline.Equal(base.RequestedDeadline) {
+		t.Fatal(got, err)
+	}
+}

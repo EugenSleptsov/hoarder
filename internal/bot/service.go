@@ -79,9 +79,15 @@ func (s *Service) to(chat int64) int64 {
 
 type receipt struct{ Hash, Notice string }
 
+// intent is an open purchase recommendation for one item. Repeats counts
+// answers since then that showed no replenishment; Answered is the central
+// stock of the last stock answer at AnsweredAt. None of them is evidence.
 type intent struct {
-	ItemID   string
-	OpenedAt time.Time
+	ItemID     string
+	OpenedAt   time.Time
+	Repeats    int `json:",omitempty"`
+	AnsweredAt time.Time
+	Answered   float64 `json:",omitempty"`
 }
 
 func New(ctx context.Context, db *sqlstore.DB, cfg Config) (*Service, error) {
